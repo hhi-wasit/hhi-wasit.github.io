@@ -78,6 +78,18 @@ const HHI = {
       body: JSON.stringify(item)
     });
   },
+  async updateStaff(id, item) {
+    return await sbFetch('/rest/v1/staff?id=eq.' + id, {
+      method: 'PATCH',
+      headers: { 'Prefer': 'return=representation' },
+      body: JSON.stringify(item)
+    });
+  },
+  async updateStaffOrder(staff) {
+    await Promise.all(staff.map((member, index) =>
+      this.updateStaff(member.id, { sort_order: index })
+    ));
+  },
   async deleteStaff(id) {
     await sbFetch('/rest/v1/staff?id=eq.' + id, { method: 'DELETE' });
   },

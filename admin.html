@@ -280,7 +280,7 @@
       <!-- Add Form -->
       <div class="card-white">
         <h3 style="font-size:1.15rem;color:var(--navy);margin-bottom:1.5rem">
-          <i class="fas fa-user-plus" style="margin-left:.5rem;color:var(--teal)"></i><span id="as_title"></span>
+          <i id="staffFormIcon" class="fas fa-user-plus" style="margin-left:.5rem;color:var(--teal)"></i><span id="as_title"></span>
         </h3>
         <div id="staffSuccess" class="alert alert-success" style="display:none">
           <i class="fas fa-check-circle" style="margin-left:.4rem"></i><span id="staff_ok_msg"></span>
@@ -297,7 +297,7 @@
           <label id="s_photo_lbl"></label>
           <div class="file-drop" id="staffPhotoDrop" onclick="document.getElementById('s_photo').click()" style="padding:1.2rem">
             <i class="fas fa-camera" style="font-size:1.6rem;color:var(--teal);margin-bottom:.5rem;display:block"></i>
-            <p style="margin:0;font-size:.9rem;color:var(--gray)">انقر لاختيار صورة شخصية أو اسحب وأفلت هنا</p>
+            <p id="staffPhotoHint" style="margin:0;font-size:.9rem;color:var(--gray)">انقر لاختيار صورة شخصية أو اسحب وأفلت هنا</p>
             <p style="font-size:.78rem;color:var(--teal);margin-top:.3rem">JPG، PNG – الحجم الأقصى 3 ميغابايت</p>
             <input type="file" id="s_photo" accept="image/*" onchange="handleStaffPhoto(this)" style="display:none">
           </div>
@@ -318,15 +318,21 @@
           <h3 style="font-size:1.15rem;color:var(--navy);margin:0">
             <i class="fas fa-list" style="margin-left:.5rem;color:var(--teal)"></i>جميع أعضاء الكادر
           </h3>
-          <input type="text" id="staffSearch" class="form-control" style="max-width:240px" placeholder="بحث..." oninput="renderStaffTable()">
+          <div style="display:flex;align-items:center;gap:.6rem;flex-wrap:wrap">
+            <input type="text" id="staffSearch" class="form-control" style="max-width:240px" placeholder="بحث..." oninput="renderStaffTable()">
+            <button class="btn btn-secondary btn-sm" onclick="saveStaffOrder()" id="saveStaffOrderBtn" style="display:none">
+              <i class="fas fa-save"></i> حفظ الترتيب
+            </button>
+          </div>
         </div>
+        <p class="staff-order-hint"><i class="fas fa-arrows-alt"></i> اسحب صف العضو لتغيير ترتيبه، ثم اضغط «حفظ الترتيب» ليظهر بهذا التسلسل في الموقع.</p>
         <div id="staffTableLoading" style="text-align:center;padding:2rem;color:var(--gray)">
           <i class="fas fa-spinner fa-spin"></i> جارٍ التحميل...
         </div>
         <div style="overflow-x:auto;display:none" id="staffTableWrap">
           <table class="admin-table">
             <thead><tr>
-              <th>الصورة</th><th>الاسم</th><th>الدرجة / المسمى</th><th>القسم</th><th>إجراءات</th>
+              <th aria-label="الترتيب"></th><th>الصورة</th><th>الاسم</th><th>الدرجة / المسمى</th><th>القسم</th><th>إجراءات</th>
             </tr></thead>
             <tbody id="staffTbody"></tbody>
           </table>
@@ -339,7 +345,7 @@
 </div>
 
 <footer id="site-footer" style="display:none"></footer>
-<script <script src="js/app.js"></script><script src="js/layout.js"></script>
+<script src="js/app.js"></script><script src="js/layout.js"></script>
 <script>
 
 const DL = {nursing:'التمريض',emergency:'الطوارئ',midwifery:'القبالة',anesthesia:'التخدير'};
@@ -794,6 +800,10 @@ function renderBulletinsTable(list) {
 
 // ===== STAFF MANAGEMENT =====
 let _staffPhotoFile = null;
+let _editingStaffId = null;
+let _editingStaffPhotoUrl = null;
+let _staffPhotoRemove = false;
+let _draggedStaffId = null;
 
 function handleStaffPhoto(input) {
   const f = input.files[0]; if (!f) return;
@@ -822,9 +832,40 @@ staffPhotoDrop.addEventListener('drop', e => {
 
 function clearStaffPhoto() {
   _staffPhotoFile = null;
+  _staffPhotoRemove = Boolean(_editingStaffId && _editingStaffPhotoUrl);
   document.getElementById('s_photo').value = '';
   document.getElementById('staffPhotoPreviewWrap').style.display = 'none';
   document.getElementById('staffPhotoPreview').src = '';
+}
+
+function showStaffPhoto(url) {
+  _staffPhotoRemove = false;
+  document.getElementById('staffPhotoPreview').src = url;
+  document.getElementById('staffPhotoPreviewWrap').style.display = 'inline-block';
+}
+
+function startStaffEdit(id) {
+  const member = _allStaff.find(s => String(s.id) === String(id));
+  if (!member) return;
+  _editingStaffId = member.id;
+  _editingStaffPhotoUrl = member.photo_url || null;
+  _staffPhotoFile = null;
+  _staffPhotoRemove = false;
+  document.getElementById('s_name').value = member.name || '';
+  document.getElementById('s_title_inp').value = member.title || '';
+  document.getElementById('s_dept').value = member.department || '';
+  document.getElementById('as_title').textContent = 'تعديل بيانات العضو';
+  document.getElementById('staffFormIcon').className = 'fas fa-user-edit';
+  document.getElementById('save_s_btn').textContent = 'حفظ التعديلات';
+  document.getElementById('staffPhotoHint').textContent = member.photo_url
+    ? 'اترك الصورة كما هي أو اختر صورة جديدة لاستبدالها'
+    : 'أضف صورة شخصية الآن أو لاحقاً';
+  if (member.photo_url) showStaffPhoto(member.photo_url);
+  else {
+    document.getElementById('staffPhotoPreviewWrap').style.display = 'none';
+    document.getElementById('staffPhotoPreview').src = '';
+  }
+  document.getElementById('section-staff').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 async function submitStaff() {
@@ -838,28 +879,40 @@ async function submitStaff() {
   btn.disabled = true; btn.textContent = 'جارٍ الحفظ...';
   document.getElementById('staffError').style.display = 'none';
   try {
-    let photoUrl = null;
+    let photoUrl = _editingStaffPhotoUrl;
     if (_staffPhotoFile) {
       btn.textContent = 'جارٍ رفع الصورة...';
       photoUrl = await HHI.uploadStaffPhoto(_staffPhotoFile);
     }
-    await HHI.addStaff({ name, title, department: dept || null, photo_url: photoUrl });
+    if (_staffPhotoRemove && !_staffPhotoFile) photoUrl = null;
+    if (_editingStaffId) {
+      await HHI.updateStaff(_editingStaffId, { name, title, department: dept || null, photo_url: photoUrl });
+    } else {
+      await HHI.addStaff({ name, title, department: dept || null, photo_url: photoUrl });
+    }
     document.getElementById('staffSuccess').style.display = 'block';
-    document.getElementById('staff_ok_msg').textContent = 'تم إضافة العضو بنجاح!';
+    document.getElementById('staff_ok_msg').textContent = _editingStaffId ? 'تم تحديث بيانات العضو بنجاح!' : 'تم إضافة العضو بنجاح!';
     setTimeout(() => document.getElementById('staffSuccess').style.display = 'none', 3500);
     resetStaffForm();
     loadStaffTable();
   } catch(e) {
     showAlert('staffError','staffErrorMsg', 'فشل الحفظ: ' + e.message);
   }
-  btn.disabled = false; btn.textContent = 'إضافة العضو';
+  btn.disabled = false; btn.textContent = _editingStaffId ? 'حفظ التعديلات' : 'إضافة العضو';
 }
 
 function resetStaffForm() {
   document.getElementById('s_name').value = '';
   document.getElementById('s_title_inp').value = '';
   document.getElementById('s_dept').value = '';
+  _editingStaffId = null;
+  _editingStaffPhotoUrl = null;
+  _staffPhotoRemove = false;
   clearStaffPhoto();
+  document.getElementById('as_title').textContent = 'إضافة عضو جديد';
+  document.getElementById('staffFormIcon').className = 'fas fa-user-plus';
+  document.getElementById('save_s_btn').textContent = 'إضافة العضو';
+  document.getElementById('staffPhotoHint').textContent = 'انقر لاختيار صورة شخصية أو اسحب وأفلت هنا';
 }
 
 async function deleteStaff(id) {
@@ -892,7 +945,8 @@ function renderStaffTable() {
   if (!filtered.length) { wrap.style.display='none'; empty.style.display='block'; return; }
   empty.style.display = 'none'; wrap.style.display = 'block';
   tbody.innerHTML = filtered.map(s => `
-    <tr>
+    <tr draggable="${q ? 'false' : 'true'}" data-staff-id="${s.id}" class="staff-row">
+      <td class="staff-drag-handle" title="اسحب لإعادة الترتيب"><i class="fas fa-grip-vertical"></i></td>
       <td style="width:56px">
         ${s.photo_url
           ? `<img src="${escHtml(s.photo_url)}" style="width:48px;height:60px;object-fit:cover;object-position:top;border-radius:6px;border:1px solid var(--border);display:block">`
@@ -902,11 +956,63 @@ function renderStaffTable() {
       <td style="font-size:.85rem;color:var(--teal)">${escHtml(s.title||'—')}</td>
       <td style="font-size:.85rem">${escHtml(s.department||'—')}</td>
       <td>
-        <button onclick="deleteStaff(${s.id})" class="btn btn-sm" style="background:#fce4ec;color:#c62828;border:none">
+        <button onclick="startStaffEdit(${s.id})" class="btn btn-sm" style="background:var(--teal-pale);color:var(--teal);border:none" title="تعديل">
+          <i class="fas fa-edit"></i>
+        </button>
+        <button onclick="deleteStaff(${s.id})" class="btn btn-sm" style="background:#fce4ec;color:#c62828;border:none" title="حذف">
           <i class="fas fa-trash-alt"></i>
         </button>
       </td>
     </tr>`).join('');
+  document.getElementById('saveStaffOrderBtn').style.display = q ? 'none' : 'inline-block';
+  if (!q) bindStaffDragHandlers();
+}
+
+function bindStaffDragHandlers() {
+  document.querySelectorAll('#staffTbody .staff-row').forEach(row => {
+    row.addEventListener('dragstart', () => {
+      _draggedStaffId = String(row.dataset.staffId);
+      row.classList.add('staff-dragging');
+    });
+    row.addEventListener('dragend', () => {
+      _draggedStaffId = null;
+      row.classList.remove('staff-dragging');
+      document.querySelectorAll('#staffTbody .staff-row').forEach(r => r.classList.remove('staff-drag-over'));
+    });
+    row.addEventListener('dragover', event => {
+      event.preventDefault();
+      if (_draggedStaffId && String(row.dataset.staffId) !== _draggedStaffId) row.classList.add('staff-drag-over');
+    });
+    row.addEventListener('dragleave', () => row.classList.remove('staff-drag-over'));
+    row.addEventListener('drop', event => {
+      event.preventDefault();
+      row.classList.remove('staff-drag-over');
+      if (!_draggedStaffId || String(row.dataset.staffId) === _draggedStaffId) return;
+      const from = _allStaff.findIndex(s => String(s.id) === _draggedStaffId);
+      const to = _allStaff.findIndex(s => String(s.id) === String(row.dataset.staffId));
+      if (from < 0 || to < 0) return;
+      const [moved] = _allStaff.splice(from, 1);
+      _allStaff.splice(to, 0, moved);
+      renderStaffTable();
+    });
+  });
+}
+
+async function saveStaffOrder() {
+  const btn = document.getElementById('saveStaffOrderBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جارٍ الحفظ...';
+  try {
+    await HHI.updateStaffOrder(_allStaff);
+    document.getElementById('staffSuccess').style.display = 'block';
+    document.getElementById('staff_ok_msg').textContent = 'تم حفظ ترتيب أعضاء الكادر بنجاح!';
+    setTimeout(() => document.getElementById('staffSuccess').style.display = 'none', 3500);
+  } catch (e) {
+    showAlert('staffError', 'staffErrorMsg', 'فشل حفظ الترتيب: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-save"></i> حفظ الترتيب';
+  }
 }
 
 // ===== HELPERS =====

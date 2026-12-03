@@ -521,6 +521,14 @@ textarea.form-control { resize: vertical; min-height: 100px; }
 .admin-table tr:last-child td { border-bottom: none; }
 .admin-table tr:hover td { background: var(--gray-light); }
 .tag-pill { display: inline-block; padding: 0.2rem 0.7rem; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
+.staff-order-hint { color: var(--gray); font-size: .85rem; margin: -0.5rem 0 1rem; }
+.staff-order-hint i { color: var(--teal); margin-left: .35rem; }
+.staff-row[draggable="true"] { cursor: grab; }
+.staff-row[draggable="true"]:active { cursor: grabbing; }
+.staff-drag-handle { width: 34px; color: #9ca3af; text-align: center; }
+.staff-row:hover .staff-drag-handle { color: var(--teal); }
+.staff-row.staff-dragging { opacity: .45; }
+.staff-row.staff-drag-over td { background: var(--teal-pale) !important; border-top: 2px solid var(--teal); }
 
 /* Login overlay */
 .login-overlay {
