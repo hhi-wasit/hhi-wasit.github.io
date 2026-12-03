@@ -173,8 +173,9 @@ renderPage();
   const VISIBLE = () => window.innerWidth < 640 ? 1 : window.innerWidth < 1024 ? 2 : 3;
 
   function safeProfileUrl(value) {
+    if (!value || !String(value).trim()) return '';
     try {
-      const url = new URL(value || '', window.location.href);
+      const url = new URL(String(value).trim(), window.location.href);
       return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
     } catch (e) { return ''; }
   }
