@@ -220,7 +220,7 @@ renderPage();
           <div style="margin-bottom:1rem">
             <h4 style="font-family:'Playfair Display',serif;font-size:1.3rem;color:var(--navy);margin-bottom:.3rem;border:none;padding:0">
               ${safeProfileUrl(s.profile_url)
-                ? `<a href="${escHtml(safeProfileUrl(s.profile_url))}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;text-decoration-color:var(--teal-light);text-underline-offset:4px">${escHtml(s.name)}</a>`
+                ? `<a href="${escHtml(safeProfileUrl(s.profile_url))}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none">${escHtml(s.name)} <i class="fas fa-link" aria-label="ملف شخصي" title="ملف شخصي" style="font-size:.62em;color:var(--teal);vertical-align:middle;opacity:.8"></i></a>`
                 : escHtml(s.name)}
             </h4>
             <div style="color:var(--teal);font-size:.9rem;font-weight:600;letter-spacing:0.02em">${escHtml(s.title||'Staff')}</div>
