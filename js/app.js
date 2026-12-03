@@ -69,7 +69,7 @@ const HHI = {
 
   // --- STAFF ---
   async getStaff() {
-    return await sbFetch('/rest/v1/staff?select=*&order=sort_order.asc,created_at.asc');
+    return await sbFetch('/rest/v1/staff?select=*&order=sort_order.asc.nullslast,created_at.asc,id.asc');
   },
   async addStaff(item) {
     return await sbFetch('/rest/v1/staff', {
@@ -79,16 +79,20 @@ const HHI = {
     });
   },
   async updateStaff(id, item) {
-    return await sbFetch('/rest/v1/staff?id=eq.' + id, {
+    const updated = await sbFetch('/rest/v1/staff?id=eq.' + id, {
       method: 'PATCH',
       headers: { 'Prefer': 'return=representation' },
       body: JSON.stringify(item)
     });
+    if (!Array.isArray(updated) || !updated.length) {
+      throw new Error('لم يتم تحديث البيانات. يرجى تشغيل سياسة تحديث الكادر في Supabase أولاً.');
+    }
+    return updated;
   },
   async updateStaffOrder(staff) {
-    await Promise.all(staff.map((member, index) =>
-      this.updateStaff(member.id, { sort_order: index })
-    ));
+    for (let index = 0; index < staff.length; index++) {
+      await this.updateStaff(staff[index].id, { sort_order: index });
+    }
   },
   async deleteStaff(id) {
     await sbFetch('/rest/v1/staff?id=eq.' + id, { method: 'DELETE' });

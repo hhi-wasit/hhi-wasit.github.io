@@ -172,6 +172,13 @@ renderPage();
   let _staffAuto;
   const VISIBLE = () => window.innerWidth < 640 ? 1 : window.innerWidth < 1024 ? 2 : 3;
 
+  function safeProfileUrl(value) {
+    try {
+      const url = new URL(value || '', window.location.href);
+      return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
+    } catch (e) { return ''; }
+  }
+
   async function loadStaff() {
     try {
       _staffList = await HHI.getStaff();
@@ -211,7 +218,11 @@ renderPage();
 
           <!-- Name & Title -->
           <div style="margin-bottom:1rem">
-            <h4 style="font-family:'Playfair Display',serif;font-size:1.3rem;color:var(--navy);margin-bottom:.3rem;border:none;padding:0">${escHtml(s.name)}</h4>
+            <h4 style="font-family:'Playfair Display',serif;font-size:1.3rem;color:var(--navy);margin-bottom:.3rem;border:none;padding:0">
+              ${safeProfileUrl(s.profile_url)
+                ? `<a href="${escHtml(safeProfileUrl(s.profile_url))}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;text-decoration-color:var(--teal-light);text-underline-offset:4px">${escHtml(s.name)}</a>`
+                : escHtml(s.name)}
+            </h4>
             <div style="color:var(--teal);font-size:.9rem;font-weight:600;letter-spacing:0.02em">${escHtml(s.title||'Staff')}</div>
           </div>
 

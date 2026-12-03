@@ -293,6 +293,7 @@
           <div class="form-group"><label id="s_title_lbl"></label><input type="text" id="s_title_inp" class="form-control" placeholder="مثال: دكتوراه في التمريض، محاضر أول"></div>
         </div>
         <div class="form-group"><label id="s_dept_lbl"></label><input type="text" id="s_dept" class="form-control" placeholder="مثال: قسم التمريض، الإدارة العامة"></div>
+        <div class="form-group"><label id="s_profile_lbl"></label><input type="url" id="s_profile" class="form-control" placeholder="https://example.com/lecturer-profile"></div>
         <div class="form-group">
           <label id="s_photo_lbl"></label>
           <div class="file-drop" id="staffPhotoDrop" onclick="document.getElementById('s_photo').click()" style="padding:1.2rem">
@@ -332,7 +333,7 @@
         <div style="overflow-x:auto;display:none" id="staffTableWrap">
           <table class="admin-table">
             <thead><tr>
-              <th aria-label="الترتيب"></th><th>الصورة</th><th>الاسم</th><th>الدرجة / المسمى</th><th>القسم</th><th>إجراءات</th>
+              <th aria-label="الترتيب"></th><th>الصورة</th><th>الاسم</th><th>الدرجة / المسمى</th><th>القسم</th><th>الملف الشخصي</th><th>إجراءات</th>
             </tr></thead>
             <tbody id="staffTbody"></tbody>
           </table>
@@ -854,6 +855,7 @@ function startStaffEdit(id) {
   document.getElementById('s_name').value = member.name || '';
   document.getElementById('s_title_inp').value = member.title || '';
   document.getElementById('s_dept').value = member.department || '';
+  document.getElementById('s_profile').value = member.profile_url || '';
   document.getElementById('as_title').textContent = 'تعديل بيانات العضو';
   document.getElementById('staffFormIcon').className = 'fas fa-user-edit';
   document.getElementById('save_s_btn').textContent = 'حفظ التعديلات';
@@ -872,8 +874,17 @@ async function submitStaff() {
   const name = document.getElementById('s_name').value.trim();
   const title = document.getElementById('s_title_inp').value.trim();
   const dept = document.getElementById('s_dept').value.trim();
+  const profile = document.getElementById('s_profile').value.trim();
   if (!name || !title) {
     showAlert('staffError','staffErrorMsg','يرجى إدخال الاسم والدرجة العلمية على الأقل.'); return;
+  }
+  if (profile) {
+    try {
+      const parsed = new URL(profile);
+      if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error();
+    } catch (e) {
+      showAlert('staffError','staffErrorMsg','يرجى إدخال رابط ملف شخصي صحيح يبدأ بـ https:// أو http://.'); return;
+    }
   }
   const btn = document.getElementById('save_s_btn');
   btn.disabled = true; btn.textContent = 'جارٍ الحفظ...';
@@ -886,9 +897,9 @@ async function submitStaff() {
     }
     if (_staffPhotoRemove && !_staffPhotoFile) photoUrl = null;
     if (_editingStaffId) {
-      await HHI.updateStaff(_editingStaffId, { name, title, department: dept || null, photo_url: photoUrl });
+      await HHI.updateStaff(_editingStaffId, { name, title, department: dept || null, photo_url: photoUrl, profile_url: profile || null });
     } else {
-      await HHI.addStaff({ name, title, department: dept || null, photo_url: photoUrl });
+      await HHI.addStaff({ name, title, department: dept || null, photo_url: photoUrl, profile_url: profile || null });
     }
     document.getElementById('staffSuccess').style.display = 'block';
     document.getElementById('staff_ok_msg').textContent = _editingStaffId ? 'تم تحديث بيانات العضو بنجاح!' : 'تم إضافة العضو بنجاح!';
@@ -905,6 +916,7 @@ function resetStaffForm() {
   document.getElementById('s_name').value = '';
   document.getElementById('s_title_inp').value = '';
   document.getElementById('s_dept').value = '';
+  document.getElementById('s_profile').value = '';
   _editingStaffId = null;
   _editingStaffPhotoUrl = null;
   _staffPhotoRemove = false;
@@ -955,6 +967,11 @@ function renderStaffTable() {
       <td><strong style="font-size:.9rem">${escHtml(s.name)}</strong></td>
       <td style="font-size:.85rem;color:var(--teal)">${escHtml(s.title||'—')}</td>
       <td style="font-size:.85rem">${escHtml(s.department||'—')}</td>
+      <td style="font-size:.85rem">
+        ${s.profile_url
+          ? `<a href="${escHtml(s.profile_url)}" target="_blank" rel="noopener noreferrer" style="color:var(--teal)"><i class="fas fa-external-link-alt"></i> فتح الملف</a>`
+          : '<span style="color:#9ca3af">—</span>'}
+      </td>
       <td>
         <button onclick="startStaffEdit(${s.id})" class="btn btn-sm" style="background:var(--teal-pale);color:var(--teal);border:none" title="تعديل">
           <i class="fas fa-edit"></i>
@@ -1055,6 +1072,7 @@ function renderPage() {
   document.getElementById('s_name_lbl').textContent = 'الاسم الكامل';
   document.getElementById('s_title_lbl').textContent = 'الدرجة العلمية / المسمى الوظيفي';
   document.getElementById('s_dept_lbl').textContent = 'القسم / الوحدة';
+  document.getElementById('s_profile_lbl').textContent = 'رابط الملف الشخصي (اختياري)';
   document.getElementById('s_photo_lbl').textContent = 'الصورة الشخصية';
   document.body.classList.add('rtl');
   document.documentElement.dir = 'rtl';
